@@ -1,0 +1,1 @@
+{"mermaid": "graph TD\n    A[Step 1: Insert a new log entry into npefs.RoutineLog] --> B[Step 2: Truncate npefs.Tracker table]\n    B --> C[Step 3: Execute stored procedure npefs.NightlyTracker]\n    C --> D[Step 4: Execute stored procedure npefs.NightlyForm9Aggregate]\n    D --> E[Step 5: Select 'success' as EndResult]"}

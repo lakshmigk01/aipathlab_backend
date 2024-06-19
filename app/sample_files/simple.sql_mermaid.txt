@@ -1,0 +1,1 @@
+{"code": "graph TD\n    A(Start) --> B{Insert Record into npefs.RoutineLog}\n    B --> C{Truncate npefs.Tracker}\n    C --> D{Execute [npefs].[NightlyTracker]}\n    D --> E{Execute [npefs].[NightlyForm9Aggregate]}\n    E --> F(End with 'success')", "mermaid": "true"}
