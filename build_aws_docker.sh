@@ -1,7 +1,7 @@
-IMAGE=aipathlabsawsv2
+IMAGE=aipathlabsaws
 docker build --platform linux/amd64 -t $IMAGE:latest  .
 # Create a timestamp tag
-TAG=v3
+TAG=v4
 AWS_ACCOUNT=$(aws sts get-caller-identity --query 'Account' --output text)
 AWS_REGION=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[0].RegionName' --output text)
 
