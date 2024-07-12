@@ -2,3 +2,4 @@ fastapi
 openai
 uvicorn
 mangum
+boto3
