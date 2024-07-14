@@ -3,3 +3,4 @@ openai
 uvicorn
 mangum
 boto3
+requests

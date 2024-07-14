@@ -13,11 +13,6 @@ class ModelsEnum(str, Enum):
     llama3_70b_instruct="meta.llama3-70b-instruct-v1:0"
     mistral_large="mistral.mistral-large-2402-v1:0"
 
-
-
-
-
-
 bedrock_runtime = boto3.client('bedrock-runtime', region_name='us-west-2')
 
 # Set the model ID, e.g., Llama 3 8b Instruct.

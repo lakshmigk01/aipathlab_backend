@@ -9,6 +9,7 @@ from openai import OpenAI
 from pydantic import BaseModel
 import boto3
 from botocore.exceptions import ClientError
+from fastapi.responses import StreamingResponse
 
 
 from models import models, LLMModelsEnum, OPENAI_MODELS, BEDROCK_MODELS, ModelEncoder
@@ -41,7 +42,7 @@ class ResponsePayload(BaseModel):
         self.prior_messages = prior_messages
 
 
-
+# TODO: Move this to a separate method and store secrets in secrets manager.
 client = OpenAI(api_key='REDACTED_OPENAI_KEY')
 boto3_client = boto3.client("bedrock-runtime", region_name="us-west-2")
 
@@ -55,6 +56,11 @@ if __name__ == "__main__":
 @app.get("/")
 async def health():
     return {"OK"}
+
+@app.get("/models")
+async def list_llm_models():
+    ai_models = {"models": models}
+    return json.dumps(ai_models, cls=ModelEncoder)
 
 
 @app.post("/summarizecode_static/storedproc")
@@ -70,7 +76,6 @@ async def summarize_storedproc(payload: RequestPayload):
 
     return ResponsePayload(response_body, payload.prior_messages)
 
-
 @app.post("/generateflow_static/storedproc")
 async def generate_flow_from_storedproc(payload: RequestPayload):
     if files == {}:
@@ -80,38 +85,11 @@ async def generate_flow_from_storedproc(payload: RequestPayload):
     new_chat_response = {'role': 'assistant', 'content': response_body}
     payload.prior_messages.append(new_chat_request)
     payload.prior_messages.append(new_chat_response)
-
     return ResponsePayload(response_body, payload.prior_messages)
 
-
-@app.post("/summarizecode/storedproc/")
-async def summarize_storedproc(payload: RequestPayload):
-    system_message = 'You are an expert T SQL code analyzer. Your job is to analyze provided TSQL code and provide a  summary of what the code does in steps in english. If there is no TSQL code provide reject the request with cannot be processed message'
-    return await process_chatcompletion_request(system_message, payload)
-
-
-@app.post("/generateflow/storedproc/")
-async def generate_flow_from_storedproc(payload: RequestPayload):
-    #summarized_text = await summarize_storedproc(payload=payload)
-    system_message = 'You are an expert in generating diagrams analyzing T SQL code.  Your job is to analyze the TSQL code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
-    diagram_text = await process_chatcompletion_request(system_message, payload)
-    return diagram_text
-
-#
-# @app.get("/models")
-# async def list_models():
-#     enum_dict = {member.name: member.value for member in ModelsEnum}
-#     json_string = json.dumps(enum_dict)
-#     return json_string
-
-
-@app.get("/models")
-async def list_llm_models():
-    ai_models = {"models": models}
-    return json.dumps(ai_models, cls=ModelEncoder)
-
-
-async def process_chatcompletion_request(system_message: str, payload: RequestPayload):
+# Sets up prompt and system message for open_ai and bedrock models
+# Helper function invoked prior to calling chat completion by both sequential and streaming endpoints
+def setup_chat_messages(system_message, payload):
     messages = []
     system_prompts = []
     if payload.modelId in OPENAI_MODELS:
@@ -129,13 +107,47 @@ async def process_chatcompletion_request(system_message: str, payload: RequestPa
         if payload.chat_message:
             new_chat_request = {"role": "user", "content": [{"text": payload.chat_message}]}
             messages.append(new_chat_request)
+    return messages,system_prompts
+
+
+@app.post("/summarizecode/storedproc/")
+async def summarize_storedproc(payload: RequestPayload):
+    system_message = 'You are an expert T SQL code analyzer. Your job is to analyze provided TSQL code and provide a  summary of what the code does in steps in english. If there is no TSQL code provide reject the request with cannot be processed message'
+    return await process_chatcompletion_request(system_message, payload)
+
+@app.post("/summarizecode_stream/storedproc/")
+async def summarize_storedproc_stream(payload: RequestPayload):
+    system_message = 'You are an expert T SQL code analyzer. Your job is to analyze provided TSQL code and provide a  summary of what the code does in steps in english. If there is no TSQL code provide reject the request with cannot be processed message'
+    messages, system_prompts = setup_chat_messages(system_message, payload)    
+    return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+                                                  system_prompts=system_prompts), media_type="event-stream")
+
+
+@app.post("/generateflow/storedproc/")
+async def generate_flow_from_storedproc(payload: RequestPayload):
+    #summarized_text = await summarize_storedproc(payload=payload)
+    system_message = 'You are an expert in generating diagrams analyzing T SQL code.  Your job is to analyze the TSQL code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+    diagram_text = await process_chatcompletion_request(system_message, payload)
+    return diagram_text
+
+@app.post("/generateflow_stream/storedproc/")
+async def generate_flow_from_storedproc_stream(payload: RequestPayload):
+    #summarized_text = await summarize_storedproc(payload=payload)
+    system_message = 'You are an expert in generating diagrams analyzing T SQL code.  Your job is to analyze the TSQL code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+    messages, system_prompts = setup_chat_messages(system_message, payload)    
+    return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+                                                  system_prompts=system_prompts), media_type="event-stream")
+
+# Method used for non-streaming synchronous chat requests
+# Formats output in json format including prior messages in the response payload. Not required for streaming method
+async def process_chatcompletion_request(system_message: str, payload: RequestPayload):
+    messages, system_prompts = setup_chat_messages(system_message, payload)
     response_body = await process_chat_completion(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts)
     new_chat_response = Message('assistant', response_body)
     payload.prior_messages.append(Message('user', payload.chat_message))
     payload.prior_messages.append(new_chat_response)
     return ResponsePayload(response_body, payload.prior_messages)
-
 
 async def process_chat_completion(messages, modelId: str, max_tokens: int, system_prompts):
     if modelId in OPENAI_MODELS:
@@ -170,7 +182,46 @@ async def process_chat_completion(messages, modelId: str, max_tokens: int, syste
         print(f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model.")
         return f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model"
 
+def process_chat_completion_stream(messages, modelId: str, max_tokens: int, system_prompts):
+    if modelId in OPENAI_MODELS:
+        try:
+            streaming_response = client.chat.completions.create(
+                model=modelId,
+                messages=messages,
+                temperature=0.0,
+                max_tokens=max_tokens,
+                stream=True,
+                n=1
+            )
+            for chunk in streaming_response:
+                if chunk.choices[0].delta.content:
+                    text = chunk.choices[0].delta.content
+                    yield text
+        except(ClientError, Exception) as e:
+            print(f"ERROR: Can't invoke '{modelId}'. Reason: {e}")
+            yield f"ERROR: Can't invoke '{modelId}'. Reason: {e}"
+    elif modelId in BEDROCK_MODELS:
+        try:
+            # Send the message to the model, using a basic inference configuration.
+            streaming_response = boto3_client.converse_stream(
+                modelId=modelId,
+                messages=messages,
+                system=system_prompts,
+                inferenceConfig={"maxTokens": max_tokens, "temperature": 0.0, "topP": 0.9},
+            )
+            for chunk in streaming_response["stream"]:
+                    if 'contentBlockDelta' in chunk:
+                        text = chunk["contentBlockDelta"]["delta"]["text"]
+                        yield text
+        except (ClientError, Exception) as e:
+            print(f"ERROR: Can't invoke '{modelId}'. Reason: {e}")
+            yield f"ERROR: Can't invoke '{modelId}'. Reason: {e}"
+    else:
+        print(f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model.")
+        yield f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model"
 
+
+# TODO: Move all the json and file processing utility methods to helper / util package
 def extract_json(json_str):
     start = '```json'
     end = '```'
