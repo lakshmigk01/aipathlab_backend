@@ -1,5 +1,5 @@
 import openai
-from typing import List
+from typing import List, Optional
 from fastapi import FastAPI
 import os
 import json
@@ -24,13 +24,32 @@ class Message(BaseModel):
         self.role = role
         self.content = content
 
+class Option(BaseModel):
+    key: str
+    value: str
+
+class Source(Enum):
+    TSQL = 'TSQL'
+    COBOL = 'COBOL'
+    PYTHON = 'PYTHON'
+    JAVA = 'JAVA'
+    C ='C'
+
+class Target(Enum):
+    SUMMARIZE = 'SUMMARIZE'
+    DIAGRAM = 'DIAGRAM'
+    PYTHON = 'PYTHON'
+    JAVA = 'JAVA'
+
 
 class RequestPayload(BaseModel):
     modelId: str
+    source: Optional[Source] = None
+    target: Optional[Target] = None
+    options: Optional[List[Option]] = None
     max_tokens: int
     chat_message: str
     prior_messages: List[Message]
-
 
 class ResponsePayload(BaseModel):
     response: str
@@ -40,6 +59,7 @@ class ResponsePayload(BaseModel):
         super().__init__(response=response, prior_messages=prior_messages)
         self.response = response
         self.prior_messages = prior_messages
+
 
 
 # TODO: Move this to a separate method and store secrets in secrets manager.
@@ -61,6 +81,7 @@ async def health():
 async def list_llm_models():
     ai_models = {"models": models}
     return json.dumps(ai_models, cls=ModelEncoder)
+
 
 
 @app.post("/summarizecode_static/storedproc")
@@ -87,6 +108,44 @@ async def generate_flow_from_storedproc(payload: RequestPayload):
     payload.prior_messages.append(new_chat_response)
     return ResponsePayload(response_body, payload.prior_messages)
 
+# 
+@app.post("/aigateway")
+async def aigateway_root(payload: RequestPayload):
+    if payload.target == Target.SUMMARIZE:
+        system_message = 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+' code provide reject the request with cannot be processed message'
+        return await process_chatcompletion_request(system_message, payload)
+    elif payload.target == Target.DIAGRAM:
+        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        return  await process_chatcompletion_request(system_message, payload)
+    elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
+        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        return  await process_chatcompletion_request(system_message, payload)
+    else:
+        return 'Unsupported option'    
+    
+@app.post("/aigateway_stream")
+async def aigateway_root(payload: RequestPayload):
+    if payload.target == Target.SUMMARIZE:
+        system_message = 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+' code provide reject the request with cannot be processed message'
+        messages, system_prompts = setup_chat_messages(system_message, payload)    
+        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+                                                  system_prompts=system_prompts), media_type="event-stream")
+
+    elif payload.target == Target.DIAGRAM:
+        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        messages, system_prompts = setup_chat_messages(system_message, payload)    
+        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+                                                  system_prompts=system_prompts), media_type="event-stream")
+
+    elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
+        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        messages, system_prompts = setup_chat_messages(system_message, payload)    
+        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+                                                  system_prompts=system_prompts), media_type="event-stream")
+
+    else:
+        return 'Unsupported option'  
+    
 # Sets up prompt and system message for open_ai and bedrock models
 # Helper function invoked prior to calling chat completion by both sequential and streaming endpoints
 def setup_chat_messages(system_message, payload):
