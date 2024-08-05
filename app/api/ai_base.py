@@ -13,6 +13,7 @@ from fastapi.responses import StreamingResponse
 
 
 from models import models, LLMModelsEnum, OPENAI_MODELS, BEDROCK_MODELS, ModelEncoder
+from fastapi.middleware.cors import CORSMiddleware
 
 
 class Message(BaseModel):
@@ -68,6 +69,12 @@ boto3_client = boto3.client("bedrock-runtime", region_name="us-west-2")
 
 files = {}
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=['*']
+)
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)
