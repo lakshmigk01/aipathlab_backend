@@ -70,9 +70,12 @@ boto3_client = boto3.client("bedrock-runtime", region_name="us-west-2")
 files = {}
 app = FastAPI()
 
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*']
+    allow_origins=['*'],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
