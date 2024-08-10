@@ -148,7 +148,13 @@ async def aigateway_root(payload: RequestPayload):
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.DIAGRAM:
-        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        if payload.source == Source.COBOL:
+            system_message = '''You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+                1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+                2. Replace function arguments in paranthesis in generated mermaid code with spaces'''
+    
+        else:   
+            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'        
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts), media_type="event-stream")
