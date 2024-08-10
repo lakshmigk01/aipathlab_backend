@@ -1,0 +1,31 @@
+graph TD
+    A[START] --> B[DISPLAY 'CALC Begins.' UPON CONSOLE]
+    B --> C[MOVE 1 TO BUFFER-PTR]
+    C --> D[MOVE SPACES TO INPUT-1]
+    D --> E{INPUT-1 EQUAL TO 'END'}
+    E -->|NO| F[PERFORM ACCEPT-INPUT]
+    F --> E
+    E -->|YES| G[DISPLAY 'CALC Ends.' UPON CONSOLE]
+    G --> H[GOBACK]
+
+    subgraph ACCEPT-INPUT
+        I[MOVE BUFFER-ARRAY BUFFER-PTR TO INPUT-1]
+        I --> J[ADD 1 BUFFER-PTR GIVING BUFFER-PTR]
+        J --> K{FUNCTION UPPER-CASE INPUT-1}
+        K -->| 'END' | L[MOVE 'END' TO INPUT-1]
+        K -->| 'LOAN' | M[PERFORM CALCULATE-LOAN]
+        K -->| 'PVALUE' | N[PERFORM CALCULATE-VALUE]
+        K -->| OTHER | O[DISPLAY 'Invalid input:' INPUT-1]
+    end
+
+    subgraph CALCULATE-LOAN
+        P[CALL 'COBLOAN' USING CALL-FEEDBACK]
+        P --> Q{CALL-FEEDBACK IS NOT EQUAL 'OK'}
+        Q -->|YES| R[DISPLAY 'Call to COBLOAN Unsuccessful.']
+    end
+
+    subgraph CALCULATE-VALUE
+        S[CALL 'COBVALU' USING CALL-FEEDBACK]
+        S --> T{CALL-FEEDBACK IS NOT EQUAL 'OK'}
+        T -->|YES| U[DISPLAY 'Call to COBVALU Unsuccessful.']
+    end
