@@ -125,7 +125,13 @@ async def aigateway_root(payload: RequestPayload):
         system_message = 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+' code provide reject the request with cannot be processed message'
         return await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.DIAGRAM:
-        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        if payload.source == Source.COBOL:
+            system_message = '''You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+                1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+                2. Replace function arguments in paranthesis in generated mermaid code with spaces'''
+    
+        else:   
+            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
         return  await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
         system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
