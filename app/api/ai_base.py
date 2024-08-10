@@ -128,8 +128,10 @@ async def aigateway_root(payload: RequestPayload):
         if payload.source == Source.COBOL:
             system_message = '''You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
                 1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
-                2. Replace function arguments in paranthesis in generated mermaid code with spaces'''
-    
+                2. Replace function arguments in paranthesis in generated mermaid code with spaces
+                3. Replace  data type definitions that follows PIC 9 with just Numeric in generated mermaid code
+                4. Replace  data type definitions that follows PIC X with just Alpha in generated mermaid code
+            '''  
         else:   
             system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
         return  await process_chatcompletion_request(system_message, payload)
@@ -151,7 +153,10 @@ async def aigateway_root(payload: RequestPayload):
         if payload.source == Source.COBOL:
             system_message = '''You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
                 1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
-                2. Replace function arguments in paranthesis in generated mermaid code with spaces'''
+                2. Replace function arguments in paranthesis in generated mermaid code with spaces
+                3. Replace  data type definitions that follows PIC 9 with just Numeric in generated mermaid code
+                4. Replace  data type definitions that follows PIC X with just Alpha in generated mermaid code
+                ''' 
     
         else:   
             system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'        
