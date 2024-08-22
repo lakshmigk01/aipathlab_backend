@@ -32,6 +32,7 @@ class Option(BaseModel):
 class Source(Enum):
     TSQL = 'TSQL'
     COBOL = 'COBOL'
+    JCL = 'JCL'   
     PYTHON = 'PYTHON'
     JAVA = 'JAVA'
     C ='C'
@@ -136,7 +137,7 @@ async def aigateway_root(payload: RequestPayload):
             system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
         return  await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
-        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Only generate code and do not include any explanation in english'
         return  await process_chatcompletion_request(system_message, payload)
     else:
         return 'Unsupported option'    
@@ -165,7 +166,7 @@ async def aigateway_root(payload: RequestPayload):
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
-        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Only generate code and do not include any explanation in english'
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts), media_type="event-stream")
