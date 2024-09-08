@@ -162,11 +162,11 @@ def setup_chat_messages(system_message, payload):
     system_prompts = []
     if payload.modelId in OPENAI_MODELS:
         messages.append(Message('system', system_message))
+        if payload.prior_messages:
+            messages.extend(payload.prior_messages)
         if payload.chat_message:
             new_chat_request = Message('user', payload.chat_message)
             messages.append(new_chat_request)
-        if payload.prior_messages:
-            messages.extend(payload.prior_messages)
     else:
         system_prompts.append({"text": system_message})
         if payload.prior_messages:
