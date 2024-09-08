@@ -1,4 +1,4 @@
-fastapi
+fastapi[all]
 openai
 uvicorn
 mangum
