@@ -94,41 +94,40 @@ async def list_llm_models():
 
 
 
-@app.post("/summarizecode_static/storedproc")
-async def summarize_storedproc(payload: RequestPayload):
-    if files == {}:
-        await load_all_files()
-    #return files['sp_Nightly Tracker.sql_doc.txt']
-    response_body = files['sp_Nightly Tracker.sql_doc.txt']
-    new_chat_request = {'role': 'user', 'content': payload.chat_message}
-    new_chat_response = {'role': 'assistant', 'content': response_body}
-    payload.prior_messages.append(new_chat_request)
-    payload.prior_messages.append(new_chat_response)
+def get_summarize_system_message(payload: RequestPayload):
+    return 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+''' code provide reject the request with cannot be processed message. Generate the summary with two sections as detailed below:
+    Summary: A summary for a business user with detailed explanation of the code in plain english and in a couple of paragraphs. 
+    Technical specification: A detailed summary of the code for a developer or technical lead so that can understand what the code does in a structured format
+    '''
 
-    return ResponsePayload(response_body, payload.prior_messages)
+def get_diagram_system_message(payload: RequestPayload):
+        system_message = ''
+        if payload.source == Source.COBOL:
+            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+''' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+                1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+                2. Replace function arguments in paranthesis in generated mermaid code with spaces
+                3. Replace  data type definitions that follows PIC 9 with just Numeric in generated mermaid code
+                4. Replace  data type definitions that follows PIC X with just Alpha in generated mermaid code
+            '''  
+        else:   
+            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        
+        return system_message
 
-@app.post("/generateflow_static/storedproc")
-async def generate_flow_from_storedproc(payload: RequestPayload):
-    if files == {}:
-        await load_all_files()
-    response_body = files['sp_Nightly Tracker.sql_mermaid.txt']
-    new_chat_request = {'role': 'user', 'content': payload.chat_message}
-    new_chat_response = {'role': 'assistant', 'content': response_body}
-    payload.prior_messages.append(new_chat_request)
-    payload.prior_messages.append(new_chat_response)
-    return ResponsePayload(response_body, payload.prior_messages)
+def get_code_conversion_system_message(payload: RequestPayload):
+    return 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
 
 # 
 @app.post("/aigateway")
 async def aigateway_root(payload: RequestPayload):
     if payload.target == Target.SUMMARIZE:
-        system_message = 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+' code provide reject the request with cannot be processed message'
+        system_message = get_summarize_system_message(payload=payload)
         return await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.DIAGRAM:
-        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        system_message=get_diagram_system_message(payload)
         return  await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
-        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        system_message = get_code_conversion_system_message(payload)
         return  await process_chatcompletion_request(system_message, payload)
     else:
         return 'Unsupported option'    
@@ -136,19 +135,19 @@ async def aigateway_root(payload: RequestPayload):
 @app.post("/aigateway_stream")
 async def aigateway_root(payload: RequestPayload):
     if payload.target == Target.SUMMARIZE:
-        system_message = 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+' code provide reject the request with cannot be processed message'
+        system_message = get_summarize_system_message(payload=payload)
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.DIAGRAM:
-        system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+        system_message=get_diagram_system_message(payload)      
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
-        system_message = 'Please convert the following code from '+payload.source.value+' to '+ payload.target.value+'. Ensure that the converted code is secure, follows best practices, and includes appropriate comments to explain the logic and any security measures taken. Comments should also explain the purpose of each major section of the code and any complex or non-obvious parts. The code should avoid known security vulnerabilities, such as SQL injection, cross-site scripting (XSS), or buffer overflow risks. Use built-in functions and libraries whenever possible to enhance security and maintainability. Exclude code explanation'
+        system_message = get_code_conversion_system_message(payload)
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts), media_type="event-stream")
