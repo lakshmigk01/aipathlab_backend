@@ -2,7 +2,7 @@ IMAGE=aipathlabsaws
 docker build --platform linux/amd64 -t $IMAGE:latest  .
 # Create a timestamp tag
 
-TAG=sep8v3_summarization_fix
+TAG=sep8v5_summarization_fix
 AWS_ACCOUNT=$(aws sts get-caller-identity --query 'Account' --output text)
 AWS_REGION=$(aws ec2 describe-availability-zones --query 'AvailabilityZones[0].RegionName' --output text)
 AWS_REGION_US_WEST_2="us-west-2"

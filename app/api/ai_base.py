@@ -103,14 +103,20 @@ def get_summarize_system_message(payload: RequestPayload):
 def get_diagram_system_message(payload: RequestPayload):
         system_message = ''
         if payload.source == Source.COBOL:
-            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code and generating flowchart in mermaid format  Your job is to analyze the '+payload.source.value+''' code provided and generate a diagram in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+            system_message = 'You are an expert in analyzing '+ payload.source.value+'code and generating diagrams in mermaid format. Your job is to analyze the '+payload.source.value+''' code provided and generate diagrams in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
                 1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
                 2. Replace function arguments in paranthesis in generated mermaid code with spaces
                 3. Replace  data type definitions that follows PIC 9 with just Numeric in generated mermaid code
                 4. Replace  data type definitions that follows PIC X with just Alpha in generated mermaid code
+                5. Do not include any explanation or summary and only include mermaid code in generated output
             '''  
         else:   
-            system_message = 'You are an expert in generating diagrams analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+' code provided and generate a diagram in mermaid syntax. Only include mermaid source in generated code and exclude following comma separated characters in generated code [,].'
+            system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate diagrams in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+            1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+            2. Replace left and right square brackets with spaces
+            3. Replace SQL functions such as GETDATE() without paranthesis as GETDATE
+            4. Replace left and right paranthesis in generated mermaid code as spaces
+            5. Do not include any explanation or summary and only include mermaid code in generated output'''
         
         return system_message
 
