@@ -35,6 +35,7 @@ class Source(Enum):
     JCL = 'JCL'    
     PYTHON = 'PYTHON'
     JAVA = 'JAVA'
+    JSON = 'JSON'
     C ='C'
 
 class Target(Enum):
@@ -96,28 +97,40 @@ async def list_llm_models():
 
 
 def get_summarize_system_message(payload: RequestPayload):
-    return 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+''' code provide reject the request with cannot be processed message. Generate the summary with two sections as detailed below:
-    Summary: A summary for a business user with detailed explanation of the code in plain english and in a couple of paragraphs. 
-    Technical specification: A detailed summary of the code for a developer or technical lead so that can understand what the code does in a structured format
-    '''
+
+    if payload.source == Source.TSQL:
+        return 'You are an expert'+ payload.source.value +' code analyzer. Provide a paragraph summary of the following code:'+payload.source.value
+    else:
+        return 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+''' code provide reject the request with cannot be processed message. Generate the summary with two sections as detailed below:
+        Summary: A summary of the code with detailed explanation in multiple paragraphs 
+        Technical specification: A detailed summary of the code for a developer or technical lead so that can understand what the code does in a structured format
+        '''
 
 def get_diagram_system_message(payload: RequestPayload):
         system_message = ''
         if payload.source == Source.COBOL:
-            system_message = 'You are an expert in analyzing '+ payload.source.value+'code and generating diagrams in mermaid format. Your job is to analyze the '+payload.source.value+''' code provided and generate diagrams in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+            system_message = 'You are an expert in analyzing '+ payload.source.value+'code and generating diagrams in mermaid format. Your job is to analyze the '+payload.source.value+''' code provided and generate flowchart diagram that best explains the flow in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
                 1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
-                2. Replace function arguments in paranthesis in generated mermaid code with spaces
+                2. Replace left and right paranthesis with spaces
                 3. Replace  data type definitions that follows PIC 9 with just Numeric in generated mermaid code
                 4. Replace  data type definitions that follows PIC X with just Alpha in generated mermaid code
-                5. Do not include any explanation or summary and only include mermaid code in generated output
+                5. Do not include any explanation in english and only generate mermaid code in generated output
             '''  
+        elif payload.source == Source.JSON:
+            system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate flowchart diagram that describes how the batch jobs are executed. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+            1. Include job name in square braces for each node following memraid syntax
+            2. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+            3. Replace left and right square brackets with spaces
+            4. Replace SQL functions such as GETDATE() without paranthesis as GETDATE
+            5. Replace left and right paranthesis in generated mermaid code as spaces
+            6. Do not include any explanation in english  and only generate mermaid code in generated output'''
         else:   
-            system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate diagrams in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
+            system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate flowchart diagram that best explains the flow in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
             1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
             2. Replace left and right square brackets with spaces
             3. Replace SQL functions such as GETDATE() without paranthesis as GETDATE
             4. Replace left and right paranthesis in generated mermaid code as spaces
-            5. Do not include any explanation or summary and only include mermaid code in generated output'''
+            5. Do not include any explanation in english  and only generate mermaid code in generated output'''
 
         return system_message
 
@@ -132,7 +145,8 @@ async def aigateway_root(payload: RequestPayload):
         return await process_chatcompletion_request(system_message, payload)
     elif payload.target == Target.DIAGRAM:
         system_message=get_diagram_system_message(payload)
-        return  await process_chatcompletion_request(system_message, payload)
+        payload.chat_message = payload.chat_message.replace('[', ' ').replace(']',' ').replace('|',' ')
+        return  await process_chatcompletion_request(system_message, payload, True)
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
         system_message = get_code_conversion_system_message(payload)
         return  await process_chatcompletion_request(system_message, payload)
@@ -145,18 +159,18 @@ async def aigateway_root(payload: RequestPayload):
         system_message = get_summarize_system_message(payload=payload)
         messages, system_prompts = setup_chat_messages(system_message, payload)    
         return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
-                                                  system_prompts=system_prompts), media_type="event-stream")
+                                                  fix_response=False, system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.DIAGRAM:
         system_message=get_diagram_system_message(payload)      
         messages, system_prompts = setup_chat_messages(system_message, payload)    
-        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens, fix_response=True,
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     elif payload.target == Target.JAVA or payload.target == Target.PYTHON:
         system_message = get_code_conversion_system_message(payload)
         messages, system_prompts = setup_chat_messages(system_message, payload)    
-        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens,
+        return StreamingResponse( process_chat_completion_stream(messages, payload.modelId, payload.max_tokens, fix_response=False,
                                                   system_prompts=system_prompts), media_type="event-stream")
 
     else:
@@ -215,14 +229,17 @@ async def generate_flow_from_storedproc_stream(payload: RequestPayload):
 
 # Method used for non-streaming synchronous chat requests
 # Formats output in json format including prior messages in the response payload. Not required for streaming method
-async def process_chatcompletion_request(system_message: str, payload: RequestPayload):
+async def process_chatcompletion_request(system_message: str, payload: RequestPayload, fix_response: bool = False):
     messages, system_prompts = setup_chat_messages(system_message, payload)
     response_body = await process_chat_completion(messages, payload.modelId, payload.max_tokens,
                                                   system_prompts=system_prompts)
+    if fix_response:
+        response_body=fix_response_str(response_body)
     new_chat_response = Message('assistant', response_body)
     payload.prior_messages.append(Message('user', payload.chat_message))
     payload.prior_messages.append(new_chat_response)
     return ResponsePayload(response_body, payload.prior_messages)
+
 
 async def process_chat_completion(messages, modelId: str, max_tokens: int, system_prompts):
     if modelId in OPENAI_MODELS:
@@ -257,7 +274,7 @@ async def process_chat_completion(messages, modelId: str, max_tokens: int, syste
         print(f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model.")
         return f"ERROR: Can't invoke '{modelId}'. Reason: Unsupported Model"
 
-def process_chat_completion_stream(messages, modelId: str, max_tokens: int, system_prompts):
+def process_chat_completion_stream(messages, modelId: str, max_tokens: int,  fix_response: bool , system_prompts):
     if modelId in OPENAI_MODELS:
         try:
             streaming_response = client.chat.completions.create(
@@ -271,6 +288,8 @@ def process_chat_completion_stream(messages, modelId: str, max_tokens: int, syst
             for chunk in streaming_response:
                 if chunk.choices[0].delta.content:
                     text = chunk.choices[0].delta.content
+                    if fix_response:
+                        text = fix_response_str(text)
                     yield text
         except(ClientError, Exception) as e:
             print(f"ERROR: Can't invoke '{modelId}'. Reason: {e}")
@@ -287,6 +306,8 @@ def process_chat_completion_stream(messages, modelId: str, max_tokens: int, syst
             for chunk in streaming_response["stream"]:
                     if 'contentBlockDelta' in chunk:
                         text = chunk["contentBlockDelta"]["delta"]["text"]
+                        if fix_response:
+                            text = fix_response_str(text)
                         yield text
         except (ClientError, Exception) as e:
             print(f"ERROR: Can't invoke '{modelId}'. Reason: {e}")
@@ -319,3 +340,6 @@ def read_file(fileName):
     with open('./app/sample_files/' + fileName) as f:
         data = f.read()
         return data
+    
+def fix_response_str(response_str: str):
+     return response_str.replace('(', ' ').replace(')', ' ')

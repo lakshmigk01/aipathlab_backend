@@ -1,0 +1,173 @@
+{
+    "client": "Acme",
+    "batch_jobs": [
+      {
+        "job_name": "DataIngestionJob1",
+        "scheduled_start_time": "2024-10-06T08:00:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T08:01:00Z",
+          "finish_time": "2024-10-06T08:30:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "input_file_01.csv",
+          "input_file_02.csv"
+        ],
+        "next_jobs": [
+          "DataValidationJob1",
+          "DataBackupJob"
+        ]
+      },
+      {
+        "job_name": "DataValidationJob1",
+        "scheduled_start_time": "2024-10-06T09:00:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T09:05:00Z",
+          "finish_time": "2024-10-06T09:20:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "validated_file_01.csv"
+        ],
+        "next_jobs": [
+          "DataTransformationJob1"
+        ]
+      },
+      {
+        "job_name": "DataBackupJob",
+        "scheduled_start_time": "2024-10-06T09:30:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T09:35:00Z",
+          "finish_time": "2024-10-06T10:00:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "backup_file_01.zip"
+        ],
+        "next_jobs": []
+      },
+      {
+        "job_name": "DataTransformationJob1",
+        "scheduled_start_time": "2024-10-06T10:00:00Z",
+        "status": {
+          "state": "failed",
+          "result": "error",
+          "start_time": "2024-10-06T10:10:00Z",
+          "finish_time": "2024-10-06T10:45:00Z",
+          "error_details": "Transformation logic failed due to invalid data format in file validated_file_01.csv",
+          "alert_id": "ALERT_001"
+        },
+        "files_processed": [],
+        "next_jobs": [
+          "TransformationErrorHandlerJob1",
+          "AlertNotificationJob1"
+        ]
+      },
+      {
+        "job_name": "TransformationErrorHandlerJob1",
+        "scheduled_start_time": "2024-10-06T11:00:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T11:05:00Z",
+          "finish_time": "2024-10-06T11:30:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "error_report_01.csv"
+        ],
+        "next_jobs": []
+      },
+      {
+        "job_name": "AlertNotificationJob1",
+        "scheduled_start_time": "2024-10-06T12:00:00Z",
+        "status": {
+          "state": "pending",
+          "result": null,
+          "start_time": null,
+          "finish_time": null,
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [],
+        "next_jobs": []
+      },
+      {
+        "job_name": "DataIngestionJob2",
+        "scheduled_start_time": "2024-10-06T13:00:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T13:01:00Z",
+          "finish_time": "2024-10-06T13:20:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "input_file_03.csv",
+          "input_file_04.csv"
+        ],
+        "next_jobs": [
+          "DataValidationJob2",
+          "DataTransformationJob2"
+        ]
+      },
+      {
+        "job_name": "DataValidationJob2",
+        "scheduled_start_time": "2024-10-06T14:00:00Z",
+        "status": {
+          "state": "finished",
+          "result": "success",
+          "start_time": "2024-10-06T14:10:00Z",
+          "finish_time": "2024-10-06T14:25:00Z",
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [
+          "validated_file_02.csv"
+        ],
+        "next_jobs": [
+          "DataExportJob1"
+        ]
+      },
+      {
+        "job_name": "DataTransformationJob2",
+        "scheduled_start_time": "2024-10-06T15:00:00Z",
+        "status": {
+          "state": "running",
+          "result": null,
+          "start_time": "2024-10-06T15:10:00Z",
+          "finish_time": null,
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [],
+        "next_jobs": []
+      },
+      {
+        "job_name": "DataExportJob1",
+        "scheduled_start_time": "2024-10-06T16:00:00Z",
+        "status": {
+          "state": "pending",
+          "result": null,
+          "start_time": null,
+          "finish_time": null,
+          "error_details": null,
+          "alert_id": null
+        },
+        "files_processed": [],
+        "next_jobs": []
+      }
+    ]
+  }
+  
