@@ -119,11 +119,13 @@ def get_diagram_system_message(payload: RequestPayload):
         elif payload.source == Source.JSON:
             system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate flowchart diagram that describes how the batch jobs are executed. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
             1. Include job name in square braces for each node following memraid syntax
-            2. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
-            3. Replace left and right square brackets with spaces
-            4. Replace SQL functions such as GETDATE() without paranthesis as GETDATE
-            5. Replace left and right paranthesis in generated mermaid code as spaces
-            6. Do not include any explanation in english  and only generate mermaid code in generated output'''
+            2. Color jobs completed in green color, pending in blue color, failed in red color, pending jobs past due in red color
+            3. Include job start, finish and scheduled start time and files processed
+            4. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
+            5. Replace left and right square brackets with spaces
+            6. Replace SQL functions such as GETDATE() without paranthesis as GETDATE
+            7. Replace left and right paranthesis in generated mermaid code as spaces
+            8. Do not include any explanation in english  and only generate mermaid code in generated output'''
         else:   
             system_message = 'You are an expert in  analyzing '+ payload.source.value+'code.  Your job is to analyze the '+payload.source.value+''' code provided and generate flowchart diagram that best explains the flow in mermaid syntax. Follow the following rules to generate mermaid code and ensure generated mermaid code follows mermaid syntax strictly. 
             1. Replace literals enclosed in double quote with single quote in mermaid code. Do not generate any escape characters
