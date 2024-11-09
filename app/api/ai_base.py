@@ -36,6 +36,7 @@ class Source(Enum):
     PYTHON = 'PYTHON'
     JAVA = 'JAVA'
     JSON = 'JSON'
+    TYPESCRIPT = 'TYPESCRIPT'
     C ='C'
 
 class Target(Enum):
