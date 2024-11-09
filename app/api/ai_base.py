@@ -95,14 +95,9 @@ async def list_llm_models():
     return json.dumps(ai_models, cls=ModelEncoder)
 
 
-
 def get_summarize_system_message(payload: RequestPayload):
-
-    if payload.source == Source.TSQL:
-        return 'You are an expert'+ payload.source.value +' code analyzer. Provide a paragraph summary of the following code:'+payload.source.value
-    else:
         return 'You are an expert'+ payload.source.value +' code analyzer. Your job is to analyze provided '+payload.source.value+' code and provide a  summary of what the code does in steps in english. If there is no '+ payload.source.value+''' code provide reject the request with cannot be processed message. Generate the summary with two sections as detailed below:
-        Summary: A summary of the code with detailed explanation in multiple paragraphs 
+        Summary: A paragraph summary of the code in plain english
         Technical specification: A detailed summary of the code for a developer or technical lead so that can understand what the code does in a structured format
         '''
 
