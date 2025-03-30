@@ -31,6 +31,7 @@ class Option(BaseModel):
 
 class Source(Enum):
     TSQL = 'TSQL'
+    PLSQL = 'PLSQL'
     COBOL = 'COBOL'
     JCL = 'JCL'    
     PYTHON = 'PYTHON'
