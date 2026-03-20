@@ -20,7 +20,7 @@ class ModelsEnum(str, Enum):
     llama3_70b_instruct="meta.llama3-70b-instruct-v1:0"
     mistral_large="mistral.mistral-large-2402-v1:0"
 
-client = OpenAI(api_key='REDACTED_OPENAI_KEY')
+client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
 
 # Set the model ID, e.g., Llama 3 8b Instruct.
 model_id = "gpt-4o"

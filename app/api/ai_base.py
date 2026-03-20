@@ -68,8 +68,8 @@ class ResponsePayload(BaseModel):
 
 
 # TODO: Move this to a separate method and store secrets in secrets manager.
-client = OpenAI(api_key='REDACTED_OPENAI_KEY')
-boto3_client = boto3.client("bedrock-runtime", region_name="us-west-2")
+client = OpenAI(api_key=os.getenv('OPENAI_API_KEY'))
+# boto3_client = boto3.client("bedrock-runtime", region_name="us-west-2")
 
 files = {}
 app = FastAPI()
